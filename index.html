@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pin Lae Store - Pro Max</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pyidaungsu:wght@400;700&display=swap');
+        body { font-family: 'Pyidaungsu', sans-serif; transition: 0.3s; user-select: none; overflow-x: hidden; }
+        .dark-mode { background-color: #000000 !important; color: #ffffff !important; }
+        .dark-mode .card, .dark-mode .modal-content { background-color: #111111 !important; border: 1px solid #333 !important; }
+        .dark-mode input, .dark-mode textarea, .dark-mode select { background-color: #1a1a1a !important; color: white !important; border-color: #444 !important; }
+        
+        /* 3D Effects */
+        .btn-3d { box-shadow: 0 4px 0 #1e40af; transition: 0.1s; border: 1px solid #1e3a8a; }
+        .btn-3d:active { transform: translateY(4px); box-shadow: 0 0 0 #1e40af; }
+        .calc-btn { background-color: #262626; color: white; border-radius: 16px; padding: 20px 0; font-size: 1.5rem; font-weight: bold; box-shadow: 0 6px 0 #000; transition: 0.05s; }
+        .calc-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #000; }
+        
+        #eyeOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 9999; background: black; opacity: 0; mix-blend-mode: multiply; }
+        .drawer { position: fixed; top: 0; left: -100%; width: 80%; height: 100%; background: white; z-index: 1000; transition: 0.3s; box-shadow: 5px 0 15px rgba(0,0,0,0.3); }
+        .drawer.open { left: 0; }
+        .dark-mode .drawer { background: #111; color: white; }
+    </style>
+</head>
+<body class="bg-gray-100 max-w-md mx-auto min-h-screen">
+    <div id="eyeOverlay"></div>
+
+    <div id="sidebar" class="drawer p-6">
+        <h2 class="text-2xl font-black text-blue-600 mb-6">MENU</h2>
+        <div class="space-y-4">
+            <button onclick="showPriceNotes()" class="flex items-center gap-4 w-full p-3 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-xl">
+                <i class="fas fa-sticky-note text-orange-500"></i> ဈေးနှုန်းမှတ်စုများ
+            </button>
+            <button onclick="showSettings()" class="flex items-center gap-4 w-full p-3 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-xl">
+                <i class="fas fa-cog text-gray-500"></i> Settings
+            </button>
+            <hr class="border-zinc-700">
+            <button onclick="toggleDrawer()" class="text-red-500 font-bold p-3">ပိတ်ရန်</button>
+        </div>
+    </div>
+
+    <div class="bg-blue-700 text-white p-5 sticky top-0 z-50 shadow-md pt-10 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleDrawer()"><i class="fas fa-bars text-xl"></i></button>
+            <div><h1 class="text-xl font-bold">ပင်လယ်စတိုး</h1><p id="viewTitle" class="text-[10px] opacity-70">ပင်မစာမျက်နှာ</p></div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="showBrightness()" class="p-2 bg-white/10 rounded-lg"><i class="fas fa-eye"></i></button>
+            <button onclick="toggleTheme()" class="p-2 bg-white/10 rounded-lg"><i id="themeIcon" class="fas fa-moon"></i></button>
+            <button id="homeBtn" onclick="goHome()" class="hidden p-2 bg-white/10 rounded-lg"><i class="fas fa-home"></i></button>
+        </div>
+    </div>
+
+    <div id="homeView" class="p-4 space-y-3">
+        <div id="bookContainer"></div>
+        <button onclick="addNewBook()" class="btn-3d w-full p-5 bg-blue-600 text-white rounded-2xl font-bold">
+            <i class="fas fa-plus-circle mr-2"></i> စာအုပ်အသစ်ဖွင့်ရန်
+        </button>
+    </div>
+
+    <div id="detailView" class="hidden p-4">
+        <div class="card bg-white p-6 rounded-[30px] shadow-sm mb-4 text-center">
+            <h2 id="activeBookName" class="text-gray-400 text-xs font-bold uppercase"></h2>
+            <div id="netBalance" class="text-3xl font-black text-blue-600">0 Ks</div>
+        </div>
+
+        <div class="card bg-white p-4 rounded-[30px] space-y-3 mb-6">
+            <div class="flex gap-2">
+                <select id="categorySelect" class="flex-1 p-3 border rounded-xl font-bold"></select>
+                <button onclick="addCustomCategory()" class="bg-blue-100 text-blue-600 px-4 rounded-xl"><i class="fas fa-plus"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <input id="amount" type="text" readonly onclick="showCalc()" placeholder="ပမာဏ" class="p-3 border rounded-xl font-bold text-center bg-blue-50 text-blue-700">
+                <input id="remark" type="text" placeholder="မှတ်ချက်" class="p-3 border rounded-xl font-bold">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="saveEntry('IN')" id="saveInBtn" class="bg-green-600 text-white p-4 rounded-xl font-bold btn-3d">CASH IN (+)</button>
+                <button onclick="saveEntry('OUT')" id="saveOutBtn" class="bg-red-600 text-white p-4 rounded-xl font-bold btn-3d">CASH OUT (-)</button>
+            </div>
+        </div>
+        <p class="text-[10px] text-gray-400 font-bold mb-2 ml-2">စာရင်းကို ပြင်ရန်/ဖျက်ရန် ဖိထားပါ</p>
+        <div id="entryList" class="space-y-3 pb-24"></div>
+    </div>
+
+    <div id="noteView" class="hidden p-4">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold">ဈေးနှုန်းမှတ်စုများ</h2>
+            <button onclick="goHome()" class="text-blue-600 font-bold">ပြန်သွားရန်</button>
+        </div>
+        <textarea id="priceNoteArea" class="w-full h-64 p-4 border rounded-2xl mb-4 font-bold" placeholder="ဒီမှာ ဈေးနှုန်းများ မှတ်ထားနိုင်သည်..."></textarea>
+        <button onclick="saveNotes()" class="btn-3d w-full p-4 bg-orange-500 text-white rounded-xl font-bold">သိမ်းဆည်းမည်</button>
+    </div>
+
+    <div id="actionSheet" class="fixed inset-0 bg-black/60 z-[100] hidden flex flex-col justify-end" onclick="closeActionSheet()">
+        <div class="modal-content bg-white p-6 rounded-t-[30px] space-y-4" onclick="event.stopPropagation()">
+            <button onclick="copyItem()" class="w-full p-4 text-left font-bold flex items-center gap-4"><i class="fas fa-copy text-blue-500"></i> မိတ္တူကူးမည်</button>
+            <button onclick="editItem()" class="w-full p-4 text-left font-bold flex items-center gap-4"><i class="fas fa-edit text-green-500"></i> ပြင်ဆင်မည်</button>
+            <button onclick="deleteItem()" class="w-full p-4 text-left font-bold flex items-center gap-4 text-red-500"><i class="fas fa-trash"></i> ဖျက်မည်</button>
+            <button onclick="closeActionSheet()" class="w-full p-4 text-center font-bold text-gray-400">မလုပ်တော့ပါ</button>
+        </div>
+    </div>
+
+    <div id="calcModal" class="fixed inset-0 bg-black/60 z-[100] hidden flex flex-col justify-end">
+        <div class="modal-content bg-zinc-900 p-6 rounded-t-[40px] w-full">
+            <div class="flex justify-between items-center mb-6 px-2">
+                <span id="calcDisplay" class="text-4xl font-black text-blue-400">0</span>
+                <button onclick="hideCalc()" class="text-zinc-500 text-3xl"><i class="fas fa-times-circle"></i></button>
+            </div>
+            <div class="grid grid-cols-4 gap-3">
+                <button onclick="cType('7')" class="calc-btn">7</button><button onclick="cType('8')" class="calc-btn">8</button><button onclick="cType('9')" class="calc-btn">9</button><button onclick="cType('/')" class="calc-btn text-blue-400">÷</button>
+                <button onclick="cType('4')" class="calc-btn">4</button><button onclick="cType('5')" class="calc-btn">5</button><button onclick="cType('6')" class="calc-btn">6</button><button onclick="cType('*')" class="calc-btn text-blue-400">×</button>
+                <button onclick="cType('1')" class="calc-btn">1</button><button onclick="cType('2')" class="calc-btn">2</button><button onclick="cType('3')" class="calc-btn">3</button><button onclick="cType('-')" class="calc-btn text-blue-400">-</button>
+                <button onclick="cType('0')" class="calc-btn">0</button><button onclick="cClear()" class="calc-btn text-red-500">C</button><button onclick="cDone()" class="calc-btn bg-blue-600 border-none">=</button><button onclick="cType('+')" class="calc-btn text-blue-400">+</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sounds
+        const sndAdd = new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3');
+        const sndEdit = new Audio('https://assets.mixkit.co/active_storage/sfx/2619/2619-preview.mp3');
+        const sndDel = new Audio('https://assets.mixkit.co/active_storage/sfx/261/261-preview.mp3');
+
+        let masterData = JSON.parse(localStorage.getItem('cachedData')) || [];
+        let cashBooks = JSON.parse(localStorage.getItem('myBooks')) || ["ဆိုင်စာရင်း (၁)"];
+        let customCats = JSON.parse(localStorage.getItem('myCats')) || ["အထွေထွေ", "ငွေလွဲ", "ငွေထုတ်", "ကော်မရှင်"];
+        let activeBook = ""; let currentCalc = "0"; let selectedId = null; let editingId = null;
+
+        function init() {
+            renderBooks(); loadCategories();
+            document.getElementById('priceNoteArea').value = localStorage.getItem('priceNotes') || "";
+            if(localStorage.getItem('mode') === 'dark') toggleTheme();
+        }
+
+        // Drawer & Navigation
+        function toggleDrawer() { document.getElementById('sidebar').classList.toggle('open'); }
+        function showPriceNotes() { toggleDrawer(); hideAll(); document.getElementById('noteView').classList.remove('hidden'); }
+        function showSettings() { alert("Settings feature coming soon!"); toggleDrawer(); }
+        function hideAll() { 
+            document.getElementById('homeView').classList.add('hidden');
+            document.getElementById('detailView').classList.add('hidden');
+            document.getElementById('noteView').classList.add('hidden');
+        }
+
+        function renderBooks() {
+            document.getElementById('bookContainer').innerHTML = cashBooks.map(book => `
+                <div onclick="openBook('${book}')" class="card bg-white p-5 rounded-2xl border mb-3 flex justify-between items-center active:scale-95 transition">
+                    <div class="flex items-center gap-4"><div class="w-10 h-10 bg-blue-100 dark:bg-blue-900 text-blue-600 rounded-xl flex items-center justify-center"><i class="fas fa-wallet"></i></div><span class="font-bold">${book}</span></div>
+                    <i class="fas fa-chevron-right text-gray-300"></i>
+                </div>`).join('');
+        }
+
+        // Calculator Logic
+        function showCalc() { document.getElementById('calcModal').classList.remove('hidden'); currentCalc = "0"; updateCalc(); }
+        function hideCalc() { document.getElementById('calcModal').classList.add('hidden'); }
+        function cType(n) { currentCalc === "0" ? currentCalc = n : currentCalc += n; updateCalc(); }
+        function cClear() { currentCalc = "0"; updateCalc(); }
+        function updateCalc() { document.getElementById('calcDisplay').innerText = currentCalc; }
+        function cDone() { try { document.getElementById('amount').value = eval(currentCalc.replace(/[^-\d/*+.]/g, '')); sndEdit.play(); hideCalc(); } catch(e) { alert("Error"); } }
+
+        // Entry Logic
+        async function saveEntry(type) {
+            const amt = document.getElementById('amount').value;
+            if (!amt || amt <= 0) return;
+            const entry = [new Date().toISOString(), activeBook, document.getElementById('categorySelect').value, document.getElementById('remark').value, type, amt, Date.now().toString()];
+            
+            if(editingId) {
+                masterData = masterData.map(r => r[6] === editingId ? entry : r);
+                editingId = null;
+                sndEdit.play();
+            } else {
+                masterData.push(entry);
+                sndAdd.play();
+            }
+            
+            saveAndRender();
+            document.getElementById('amount').value = ""; document.getElementById('remark').value = "";
+        }
+
+        function renderEntries() {
+            const list = document.getElementById('entryList'); let tIn = 0, tOut = 0;
+            const filtered = masterData.filter(r => r[1] === activeBook);
+            list.innerHTML = filtered.slice().reverse().map(row => {
+                const isIn = row[4] === 'IN';
+                isIn ? tIn += parseFloat(row[5]) : tOut += parseFloat(row[5]);
+                return `<div oncontextmenu="return false;" onmousedown="startTimer('${row[6]}')" ontouchstart="startTimer('${row[6]}')" onmouseup="clearTimer()" ontouchend="clearTimer()" 
+                    class="card bg-white p-4 rounded-2xl border-l-4 ${isIn ? 'border-green-500' : 'border-red-500'} flex justify-between items-center shadow-sm">
+                    <div><p class="text-[10px] text-gray-400 font-bold">${row[2]}</p><p class="text-sm font-bold">${row[3] || '-'}</p></div>
+                    <p class="font-black ${isIn ? 'text-green-600' : 'text-red-600'}">${parseFloat(row[5]).toLocaleString()}</p></div>`;
+            }).join('');
+            document.getElementById('netBalance').innerText = (tIn - tOut).toLocaleString() + " Ks";
+        }
+
+        // Long Press Logic (ဖိထားရင် ပေါ်လာဖို့)
+        let timer;
+        function startTimer(id) { timer = setTimeout(() => openActionSheet(id), 600); }
+        function clearTimer() { clearTimeout(timer); }
+
+        function openActionSheet(id) { selectedId = id; document.getElementById('actionSheet').classList.remove('hidden'); if(window.navigator.vibrate) window.navigator.vibrate(50); }
+        function closeActionSheet() { document.getElementById('actionSheet').classList.add('hidden'); }
+
+        function deleteItem() { masterData = masterData.filter(r => r[6] !== selectedId); sndDel.play(); saveAndRender(); closeActionSheet(); }
+        function copyItem() { 
+            const item = masterData.find(r => r[6] === selectedId);
+            document.getElementById('amount').value = item[5];
+            document.getElementById('remark').value = item[3] + " (Copy)";
+            document.getElementById('categorySelect').value = item[2];
+            closeActionSheet();
+            window.scrollTo({top:0, behavior:'smooth'});
+        }
+        function editItem() {
+            const item = masterData.find(r => r[6] === selectedId);
+            document.getElementById('amount').value = item[5];
+            document.getElementById('remark').value = item[3];
+            document.getElementById('categorySelect').value = item[2];
+            editingId = selectedId;
+            closeActionSheet();
+            window.scrollTo({top:0, behavior:'smooth'});
+        }
+
+        function saveAndRender() { localStorage.setItem('cachedData', JSON.stringify(masterData)); renderEntries(); }
+        function saveNotes() { localStorage.setItem('priceNotes', document.getElementById('priceNoteArea').value); alert("မှတ်စု သိမ်းဆည်းပြီးပါပြီ"); }
+        
+        function loadCategories() { document.getElementById('categorySelect').innerHTML = customCats.map(c => `<option value="${c}">${c}</option>`).join(''); }
+        function toggleTheme() { document.body.classList.toggle('dark-mode'); localStorage.setItem('mode', document.body.classList.contains('dark-mode') ? 'dark' : 'light'); }
+        function showBrightness() { document.getElementById('brightPanel')?.classList.toggle('hidden'); }
+        function addNewBook() { const n = prompt("အမည်:"); if(n) { cashBooks.push(n); localStorage.setItem('myBooks', JSON.stringify(cashBooks)); renderBooks(); } }
+        function addCustomCategory() { const c = prompt("အမျိုးအစား:"); if(c) { customCats.push(c); localStorage.setItem('myCats', JSON.stringify(customCats)); loadCategories(); } }
+        function openBook(n) { activeBook = n; hideAll(); document.getElementById('detailView').classList.remove('hidden'); document.getElementById('homeBtn').classList.remove('hidden'); document.getElementById('activeBookName').innerText = n; renderEntries(); }
+        function goHome() { activeBook = ""; hideAll(); document.getElementById('homeView').classList.remove('hidden'); document.getElementById('homeBtn').classList.add('hidden'); }
+
+        init();
+    </script>
+</body>
+</html>
